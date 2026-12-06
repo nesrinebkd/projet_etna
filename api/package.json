@@ -1,0 +1,12 @@
+{
+  "name": "etnair-api",
+  "version": "1.0.0",
+  "description": "API Express de la plateforme ETNAir",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

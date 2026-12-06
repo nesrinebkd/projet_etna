@@ -1,0 +1,57 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: etnair_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: etnair_user
+      POSTGRES_PASSWORD: etnair_pass
+      POSTGRES_DB: etnair_db
+    volumes:
+      # Persistance des donnees dans le dossier db/db_data du depot
+      - ./db/db_data:/var/lib/postgresql/data
+      # Bonus : scripts d'initialisation (executes au premier demarrage uniquement)
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U etnair_user -d etnair_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - etnair_network
+
+  api:
+    build: ./api
+    container_name: etnair_api
+    restart: unless-stopped
+    environment:
+      DB_HOST: db            # nom du service db : Docker le resout via le reseau commun
+      DB_USER: etnair_user
+      DB_PASSWORD: etnair_pass
+      DB_NAME: etnair_db
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - etnair_network
+
+  # Bonus : interface web pour gerer PostgreSQL
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: etnair_pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@etnair.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - db
+    networks:
+      - etnair_network
+
+networks:
+  etnair_network:
+    driver: bridge
